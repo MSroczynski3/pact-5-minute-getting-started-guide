@@ -2,11 +2,12 @@ const { Verifier } = require("@pact-foundation/pact");
 const chai = require('chai');
 const chaiAsPromised = require('chai-as-promised').default;
 chai.use(chaiAsPromised);
-const { server } = require("./provider.js");
+const { server, dataStore, setUnauthenticated, setForbidden } = require("./provider.js");
 const { providerName, pactFile } = require("../pact.js");
 let port;
 let opts;
 let app;
+const orders = JSON.parse(JSON.stringify(dataStore));
 
 const hostname = "127.0.0.1"
 
@@ -18,6 +19,26 @@ describe("Pact Verification", () => {
     opts = {
       // we need to know the providers name
       provider: providerName,
+      stateHandlers: {
+        "there are orders": () => {
+          setUnauthenticated(false);
+          setForbidden(false);
+          dataStore.splice(0, dataStore.length, ...JSON.parse(JSON.stringify(orders)));
+        },
+        "there are no orders": () => {
+          setUnauthenticated(false);
+          setForbidden(false);
+          dataStore.length = 0;
+        },
+        "the request is unauthenticated": () => {
+          setUnauthenticated(true);
+          setForbidden(false);
+        },
+        "the authenticated user is not permitted": () => {
+          setUnauthenticated(false);
+          setForbidden(true);
+        },
+      },
       // we need to where the provider will be running,
       // we are starting it locally and defined the port above
       providerBaseUrl: `http://${hostname}:${port}`,

@@ -13,12 +13,26 @@ server.use((_, res, next) => {
 
 // "In memory" data store
 let dataStore = require("./data/orders.js");
+let unauthenticated = false;
+let forbidden = false;
 
 server.get("/orders", (_, res) => {
+  if (unauthenticated) {
+    return res.status(401).json({ error: "Unauthorized" });
+  }
+  if (forbidden) {
+    return res.status(403).json({ error: "Forbidden" });
+  }
   res.json(dataStore);
 });
 
 module.exports = {
   server,
   dataStore,
+  setUnauthenticated: (value) => {
+    unauthenticated = value;
+  },
+  setForbidden: (value) => {
+    forbidden = value;
+  },
 };

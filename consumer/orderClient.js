@@ -4,7 +4,11 @@ const { Order } = require("./order");
 const hostname = "127.0.0.1"
 
 const fetchOrders = () => {
-  return request.get(`http://${hostname}:${process.env.API_PORT}/orders`).then(
+  const apiRequest = request.get(`http://${hostname}:${process.env.API_PORT}/orders`);
+  if (process.env.AUTH_TOKEN) {
+    apiRequest.set("Authorization", `Bearer ${process.env.AUTH_TOKEN}`);
+  }
+  return apiRequest.then(
     (res) => {
       return res.body.reduce((acc, o) => {
         acc.push(new Order(o.id, o.items));
